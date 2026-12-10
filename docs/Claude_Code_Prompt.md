@@ -1,3 +1,5 @@
+@docs/PDM_Checker_Spec.md
+
 Build the PDM Client Readiness Checker described in `docs/PDM_Checker_Spec.md`. Read the whole spec first. It is the source of truth.
 
 The users are students and lab members who are not networking experts. The tool runs on their own Windows PCs and on Windows 11 ARM inside Parallels on Macs, so reliability matters more than features or looks. A false PASS is the worst possible outcome: when the tool cannot tell, it must say UNKNOWN.
