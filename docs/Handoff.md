@@ -28,8 +28,11 @@ All four steps are built and committed (not pushed). The user approved all
 - The server name is answered by LLMNR/NetBIOS, not DNS, and the first
   lookup in a fresh process sometimes fails. N5 now tries 3 times and WARNs
   when only a retry works (spec updated).
-- The `_ReadinessCheck` test folder does not exist in the local view yet
-  (not fetched, or not created in the vault: ADMIN.md section 1).
+- The `_ReadinessCheck` test file now exists in the vault (the user
+  created it). Calibration 3.1 (read-only attribute) done on this ARM64 VM:
+  True, False, True, so D2 and D3 can PASS here. Still unchecked on x64.
+- Because the file was created on this VM, it is already on disk here, so
+  D1 on this VM can only be CONFIRMED unless the local copy is removed.
 - `config.json` still has `FILL IN` (adminContact), so the real build stops.
 
 ## Still to do

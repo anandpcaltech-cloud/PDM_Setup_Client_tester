@@ -58,6 +58,9 @@ Expected: `True`, `False`, `True`. If you get anything else, D2 and D3 can
 never PASS (they fall back to asking the user, giving CONFIRMED). Tell the
 developer.
 
+Result so far: True, False, True on one Windows 11 ARM64 Parallels client
+(PDM 2025 SP3). Not yet checked on x64.
+
 ### 3.2 No placeholder before Get Latest (D1)
 
 On a client that has never fetched the test file, log in to the vault but do

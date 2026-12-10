@@ -211,7 +211,7 @@ The user performs each action. The tool watches the local file `<view>\<testFold
 | D3 | **Undo Check Out** | Read-only attribute set again = PASS |
 
 - Give separate click-by-click instructions for x64 (Explorer) and ARM64 (File Viewer).
-- D2 and D3 rest on an **unverified assumption**: that PDM keeps checked-in files read-only and checked-out files writable. See section 10. If the attribute does not behave that way, ask the user whether "Checked Out By" shows their name and report CONFIRMED, never PASS.
+- D2 and D3 rest on an assumption: that PDM keeps checked-in files read-only and checked-out files writable. Verified on one Windows 11 ARM64 Parallels client (True, False, True); still unverified on x64. See section 10. If the attribute does not behave that way, ask the user whether "Checked Out By" shows their name and report CONFIRMED, never PASS.
 - Always remind the user to undo the check-out, including if they quit early.
 - If someone else has the test file checked out, say so and report UNKNOWN.
 - Never create, edit, copy or delete anything inside the vault view.
@@ -248,4 +248,4 @@ Before the first release:
 - A passing run does not prove permissions on other folders.
 - The ARM64 setup is a workaround that SOLIDWORKS does not support.
 - The server uses a DHCP address that can change.
-- Items to verify on real hardware: section 10 steps 3 and 4, the hosts workaround, the `runas` command, and the registry locations for C6 to C10 and A1 to A2 on x64. (C6 to C10 and A1 to A2 were seen on one Windows 11 ARM64 Parallels client with PDM 2025 SP3.)
+- Items to verify on real hardware: section 10 step 3 on x64 (done on ARM64), section 10 step 4, the hosts workaround, the `runas` command, and the registry locations for C6 to C10 and A1 to A2 on x64. (C6 to C10 and A1 to A2 were seen on one Windows 11 ARM64 Parallels client with PDM 2025 SP3.)
