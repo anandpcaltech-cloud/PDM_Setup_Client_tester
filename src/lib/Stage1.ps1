@@ -80,12 +80,12 @@ function Test-PdmC2 {
     $name = Get-PdmArchName $Facts.Architecture
     if (-not $name) {
         return (New-PdmResult -Id 'C2' -Status 'UNKNOWN' -Evidence 'Windows did not report the processor type.' `
-                -Why 'The checker uses it to pick the right instructions (File Explorer or File Viewer).' `
+                -Why 'It is recorded in the report; x64 and ARM64 are the supported types.' `
                 -Fix @('Nothing to do now. Both sets of instructions will be shown.') -Who 'You')
     }
     $note = switch ($name) {
-        'x64' { 'Instructions for File Explorer will be shown.' }
-        'ARM64' { 'Instructions for PDM File Viewer will be shown (ARM64 path).' }
+        'x64' { 'Supported. PDM File Viewer is used for the login and PDM tests.' }
+        'ARM64' { 'Supported (workaround). PDM File Viewer is used for the login and PDM tests; File Explorer has no PDM menus on ARM.' }
         default { 'Not a supported processor type for the PDM client.' }
     }
     return (New-PdmResult -Id 'C2' -Status 'INFO' -Evidence ('{0}. {1}' -f $name, $note))
@@ -312,7 +312,7 @@ function Test-PdmC10 {
     param([object[]]$Facts, [int]$ExpectedYear, [int]$ExpectedMajor)
     $Facts = @($Facts | Where-Object { $null -ne $_ })
     if ($Facts.Count -eq 0) {
-        return (New-PdmResult -Id 'C10' -Status 'INFO' -Evidence 'SOLIDWORKS is not installed. The PDM client can still be used through File Explorer or File Viewer.')
+        return (New-PdmResult -Id 'C10' -Status 'INFO' -Evidence 'SOLIDWORKS is not installed. The PDM client can still be used through PDM File Viewer.')
     }
     $installed = @($Facts | Where-Object { $_.ExeExists })
     $desc = (@($Facts | ForEach-Object {

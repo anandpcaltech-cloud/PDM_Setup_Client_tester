@@ -16,13 +16,13 @@ Test-Case 'C1 Windows 10/11 64-bit PASS; 32-bit, old and server FAIL; missing UN
     Assert-Status 'UNKNOWN' (Test-PdmC1 $null)
 }
 
-Test-Case 'C2 selects x64 and ARM64 paths' {
+Test-Case 'C2 names x64 and ARM64; both use File Viewer' {
     Assert-Equal 'x64' (Get-PdmArchName 9)
     Assert-Equal 'ARM64' (Get-PdmArchName 12)
     Assert-Match 'other' (Get-PdmArchName 0)
     Assert-Equal 'INFO' (Test-PdmC2 ([pscustomobject]@{ Architecture = 12 })).Status
     Assert-Match 'File Viewer' (Test-PdmC2 ([pscustomobject]@{ Architecture = 12 })).Evidence
-    Assert-Match 'File Explorer' (Test-PdmC2 ([pscustomobject]@{ Architecture = 9 })).Evidence
+    Assert-Match 'File Viewer' (Test-PdmC2 ([pscustomobject]@{ Architecture = 9 })).Evidence
     Assert-Status 'UNKNOWN' (Test-PdmC2 ([pscustomobject]@{ Architecture = $null }))
 }
 

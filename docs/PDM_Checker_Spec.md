@@ -117,7 +117,7 @@ Every WARN, FAIL and UNKNOWN shows: what was found, why it matters, numbered ste
 | ID | Check | Method | Result rules |
 |---|---|---|---|
 | C1 | Windows version | `Win32_OperatingSystem` | 64-bit Windows 10 or 11 PASS; otherwise FAIL |
-| C2 | Architecture | `Win32_Processor.Architecture` (9 = x64, 12 = ARM64). Do not use environment variables, which mislead under emulation | Information; selects the ARM path |
+| C2 | Architecture | `Win32_Processor.Architecture` (9 = x64, 12 = ARM64). Do not use environment variables, which mislead under emulation | Information; adds the ARM note to the File Viewer instructions |
 | C3 | Parallels | `Win32_ComputerSystem.Manufacturer` or `Model` contains "Parallels" | Information |
 | C4 | PDM client installed | `ViewSetup.exe`, `FileViewer.exe`, `EdmInterface.dll` in `pdmInstallDir` | Any missing FAIL. Do not rely on Start menu or Installed apps: both are incomplete on ARM |
 | C5 | PDM version | File version of `EdmInterface.dll` (33.3 = 2025 SP3) | Major differs from config FAIL. Different service pack within the same major PASS |
@@ -195,8 +195,8 @@ View Setup may need administrator rights on the user's PC. Say so in the instruc
 
 ### Guided login
 
-- x64: open the vault folder in File Explorer; sign in at the PDM prompt. PDM commands are under "Show more options" on Windows 11.
-- ARM64: start `FileViewer.exe`, choose File > Open, browse to the view folder, sign in. Explorer has no PDM menus on ARM; that is expected, not a fault.
+- All computers (x64 and ARM64): start `FileViewer.exe`, choose File > Open, browse to the view folder, sign in. File Viewer is used on x64 too, by decision of the project owner, so both paths are the same.
+- ARM64 only: also say that Explorer has no PDM menus on ARM; that is expected, not a fault.
 
 Then ask what happened, offering these choices with matching advice: logged in; wrong user name or password; "Could not log into the database"; "could not access the registry"; "Could not access the item in the database"; cannot find the archive server; other (record the typed message, and warn the user not to type passwords).
 
@@ -210,7 +210,7 @@ The user performs each action. The tool watches the local file `<view>\<testFold
 | D2 | Check Out the test file | Read-only attribute went from set to cleared = PASS |
 | D3 | **Undo Check Out** | Read-only attribute set again = PASS |
 
-- Give separate click-by-click instructions for x64 (Explorer) and ARM64 (File Viewer).
+- Give click-by-click instructions for PDM File Viewer, on x64 and ARM64 alike.
 - D2 and D3 rest on an assumption: that PDM keeps checked-in files read-only and checked-out files writable. Verified on one Windows 11 ARM64 Parallels client (True, False, True); still unverified on x64. See section 10. If the attribute does not behave that way, ask the user whether "Checked Out By" shows their name and report CONFIRMED, never PASS.
 - Always remind the user to undo the check-out, including if they quit early.
 - If someone else has the test file checked out, say so and report UNKNOWN.

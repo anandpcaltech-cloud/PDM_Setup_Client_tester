@@ -117,18 +117,11 @@ function Show-PdmActionSteps {
     param([string]$Arch, [string]$TestFile, [string]$Action)
     $folder = Split-Path -Parent $TestFile
     $name = Split-Path -Leaf $TestFile
-    if ($Arch -ne 'ARM64') {
-        Write-PdmLine '  In File Explorer (x64):'
-        Write-PdmLine ('  1. Go to {0}' -f $folder)
-        Write-PdmLine ('  2. Right-click {0}. On Windows 11, choose "Show more options".' -f $name)
-        Write-PdmLine ('  3. Choose {0}.' -f $Action)
-    }
-    if ($Arch -ne 'x64') {
-        Write-PdmLine '  In PDM File Viewer (Windows on ARM):'
-        Write-PdmLine ('  1. In File Viewer, open the folder {0}' -f $folder)
-        Write-PdmLine ('  2. Right-click {0}.' -f $name)
-        Write-PdmLine ('  3. Choose {0}.' -f $Action)
-    }
+    # All computers use PDM File Viewer (x64 and ARM64 alike).
+    Write-PdmLine '  In PDM File Viewer:'
+    Write-PdmLine ('  1. In File Viewer, open the folder {0}' -f $folder)
+    Write-PdmLine ('  2. Right-click {0}.' -f $name)
+    Write-PdmLine ('  3. Choose {0}.' -f $Action)
 }
 
 function Show-PdmUndoReminder {

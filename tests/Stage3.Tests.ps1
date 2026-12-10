@@ -97,6 +97,20 @@ Test-Case 'A5 answers map to statuses; typed text is cleaned' {
     Assert-True ($r.Evidence.Length -lt 400)
 }
 
+
+Test-Case 'x64 and ARM64 both get File Viewer steps, never File Explorer' {
+    $script:shown = New-Object System.Collections.Generic.List[string]
+    function Write-PdmLine { param([string]$Text = '', [string]$Color = '') $script:shown.Add($Text) }
+    foreach ($arch in 'x64', 'ARM64', $null) {
+        $script:shown.Clear()
+        Show-PdmLoginGuide -Config $cfg -Arch $arch -ViewPath 'C:\Test_Vault'
+        Show-PdmActionSteps -Arch $arch -TestFile 'C:\Test_Vault\_ReadinessCheck\readiness-test.txt' -Action 'Check Out'
+        $all = $script:shown -join "`n"
+        Assert-Match 'File Viewer' $all ([string]$arch)
+        Assert-True ($all -notmatch 'Show more options') ('Explorer menu text for ' + $arch)
+        Assert-True ($all -notmatch 'Open File Explorer|In File Explorer') ('Explorer steps for ' + $arch)
+    }
+}
 Test-Case 'Stage 3 runner: network FAIL skips stages 3 and 4' {
     $s = New-PdmSession -AdminContact 'a' -ComputerName 'pc' -UserName 'u'
     [void]$s.Results.Add((New-PdmResult -Id 'N6' -Status 'FAIL' -Evidence 'x'))

@@ -230,19 +230,12 @@ function Show-PdmLoginGuide {
     Write-PdmLine ''
     Write-PdmLine 'LOG IN TO THE VAULT' 'Cyan'
     Write-PdmLine '  Use YOUR PDM user name and password (not the server account used in View Setup).'
-    if ($Arch -ne 'ARM64') {
-        Write-PdmLine ''
-        Write-PdmLine '  On a normal (x64) Windows PC:'
-        Write-PdmLine ('  1. Open File Explorer and go to {0}' -f $ViewPath)
-        Write-PdmLine '  2. A PDM login window appears. Sign in with your PDM user name and password.'
-        Write-PdmLine '  3. On Windows 11, PDM commands are under right-click > "Show more options".'
-    }
-    if ($Arch -ne 'x64') {
-        Write-PdmLine ''
-        Write-PdmLine '  On Windows on ARM (Parallels on a Mac):'
-        Write-PdmLine '  1. Start PDM File Viewer (FileViewer.exe).'
-        Write-PdmLine ('  2. Choose File > Open and browse to {0}' -f $ViewPath)
-        Write-PdmLine '  3. A PDM login window appears. Sign in with your PDM user name and password.'
+    Write-PdmLine ''
+    Write-PdmLine '  In PDM File Viewer (all computers use File Viewer for this check):'
+    Write-PdmLine '  1. Start PDM File Viewer (FileViewer.exe). The checker can start it for you.'
+    Write-PdmLine ('  2. Choose File > Open and browse to {0}' -f $ViewPath)
+    Write-PdmLine '  3. A PDM login window appears. Sign in with your PDM user name and password.'
+    if ($Arch -eq 'ARM64') {
         Write-PdmLine '  File Explorer has no PDM menus on ARM. That is expected, not a fault.'
     }
 }
@@ -250,15 +243,12 @@ function Show-PdmLoginGuide {
 function Start-PdmLoginTool {
     param($Config, [string]$Arch, [string]$ViewPath)
     try {
-        if ($Arch -eq 'ARM64') {
-            $fv = Join-Path $Config.pdmInstallDir 'FileViewer.exe'
-            if (Read-PdmYesNo 'Start PDM File Viewer now?') { Start-Process -FilePath $fv }
+        $fv = Join-Path $Config.pdmInstallDir 'FileViewer.exe'
+        if (-not (Test-Path -LiteralPath $fv -PathType Leaf)) {
+            Write-PdmLine ('  FileViewer.exe was not found at {0} (see C4).' -f $fv) 'Yellow'
+            return
         }
-        elseif ($Arch -eq 'x64' -and $ViewPath) {
-            if (Read-PdmYesNo 'Open the vault folder in File Explorer now?') {
-                Start-Process -FilePath 'explorer.exe' -ArgumentList ('"{0}"' -f $ViewPath)
-            }
-        }
+        if (Read-PdmYesNo 'Start PDM File Viewer now?') { Start-Process -FilePath $fv }
     }
     catch { Write-PdmLine ('  Could not start it: ' + $_.Exception.Message) 'Yellow' }
 }
