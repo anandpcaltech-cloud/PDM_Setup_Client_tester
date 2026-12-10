@@ -32,7 +32,7 @@ Repository layout (`PDM_Client_Tester_Setup/`):
 config.example.json    committed, placeholder values
 config.json            real values, never committed
 Run-PDM-Check.cmd      user double-clicks this
-README.txt             user instructions, one page
+README.md              user instructions, one page
 src/
   Start-Checks.ps1
   lib/*.ps1
@@ -43,7 +43,7 @@ dist/                  build output, never committed
 Reports/               created at run time, never committed
 ```
 
-The user ZIP (`dist/PDM-Checker.zip`) holds one folder, `PDM-Checker/`, containing only `Run-PDM-Check.cmd`, `README.txt`, `config.json` and `src/`. The build script stops if `config.json` is missing, invalid, still has "FILL IN", or if `serverIp`, `serverName` or `vaultName` still equals the example value. (Other values, such as ports and versions, may legitimately match the example.)
+The user ZIP (`dist/PDM-Checker.zip`) holds one folder, `PDM-Checker/`, containing only `Run-PDM-Check.cmd`, `README.md`, `config.json` and `src/`. The build script stops if `config.json` is missing, invalid, still has "FILL IN", or if `serverIp`, `serverName` or `vaultName` still equals the example value. (Other values, such as ports and versions, may legitimately match the example.)
 
 Reliability rules:
 

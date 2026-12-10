@@ -36,7 +36,7 @@ if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -F
 if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
 [void][System.IO.Directory]::CreateDirectory($stage)
 
-$items = @('Run-PDM-Check.cmd', 'README.txt', 'config.json')
+$items = @('Run-PDM-Check.cmd', 'README.md', 'config.json')
 foreach ($i in $items) {
     $p = Join-Path $Root $i
     if (-not (Test-Path -LiteralPath $p -PathType Leaf)) { Stop-Build ($i + ' is missing.') }
@@ -46,7 +46,7 @@ Copy-Item -LiteralPath (Join-Path $Root 'src') -Destination $stage -Recurse
 
 # Text files: ASCII only (spec section 2) and CRLF line ends (cmd.exe needs them).
 foreach ($f in @(Get-ChildItem -LiteralPath $stage -Recurse -File)) {
-    if ($f.Extension -notin @('.ps1', '.cmd', '.txt', '.json')) { Stop-Build ('Unexpected file in the package: ' + $f.FullName) }
+    if ($f.Extension -notin @('.ps1', '.cmd', '.md', '.json')) { Stop-Build ('Unexpected file in the package: ' + $f.FullName) }
     $bytes = [System.IO.File]::ReadAllBytes($f.FullName)
     foreach ($b in $bytes) { if ($b -gt 127) { Stop-Build ('Non-ASCII character in ' + $f.Name) } }
     $text = [System.Text.Encoding]::ASCII.GetString($bytes)

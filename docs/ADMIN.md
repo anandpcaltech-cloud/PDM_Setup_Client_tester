@@ -111,7 +111,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File build\Build-Zip.ps1
 It stops if `config.json` is missing or invalid, still says `FILL IN`, or if
 `serverIp`, `serverName` or `vaultName` still equal the example. The output
 is `dist\PDM-Checker.zip` with one folder, `PDM-Checker/`, holding
-`Run-PDM-Check.cmd`, `README.txt`, `config.json` and `src/`. The ZIP contains
+`Run-PDM-Check.cmd`, `README.md`, `config.json` and `src/`. The ZIP contains
 the server address and account name, so share it only with lab members.
 
 ## 5. Run the tests

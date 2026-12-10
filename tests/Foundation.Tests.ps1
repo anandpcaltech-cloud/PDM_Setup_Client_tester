@@ -306,7 +306,7 @@ Test-Case 'process helper captures output and kills on timeout' {
 # ---- Repository rules ----
 
 Test-Case 'all script, launcher and text files are ASCII only' {
-    $files = @(Get-ChildItem -LiteralPath $script:RepoRoot -Recurse -File -Include '*.ps1', '*.cmd', '*.txt' |
+    $files = @(Get-ChildItem -LiteralPath $script:RepoRoot -Recurse -File -Include '*.ps1', '*.cmd', '*.txt', 'README.md' |
             Where-Object { $_.FullName -notmatch '\\(dist|Reports|\.git)\\' })
     Assert-True ($files.Count -gt 5) 'too few files found'
     foreach ($f in $files) {

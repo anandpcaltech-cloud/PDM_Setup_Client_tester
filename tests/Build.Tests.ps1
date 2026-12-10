@@ -11,7 +11,7 @@ function New-BuildCopy {
     param($ConfigText)
     $root = Join-Path $env:TEMP ('pdm build (t) ' + [guid]::NewGuid().ToString('N').Substring(0, 6))
     [void][System.IO.Directory]::CreateDirectory($root)
-    foreach ($i in 'Run-PDM-Check.cmd', 'README.txt', 'config.example.json') { Copy-Item -LiteralPath (Join-Path $script:RepoRoot $i) -Destination $root }
+    foreach ($i in 'Run-PDM-Check.cmd', 'README.md', 'config.example.json') { Copy-Item -LiteralPath (Join-Path $script:RepoRoot $i) -Destination $root }
     foreach ($d in 'src', 'build', 'docs', 'tests') { Copy-Item -LiteralPath (Join-Path $script:RepoRoot $d) -Destination $root -Recurse }
     if ($null -ne $ConfigText) { [System.IO.File]::WriteAllText((Join-Path $root 'config.json'), $ConfigText) }
     return $root
@@ -56,9 +56,9 @@ Test-Case 'build accepts example ports and versions; ZIP has one folder with onl
             foreach ($n in $names) {
                 Assert-True ($n.StartsWith('PDM-Checker/')) ('outside top folder: ' + $n)
                 Assert-True ($n -notmatch '\\') ('backslash in entry: ' + $n)
-                Assert-True ($n -match '^PDM-Checker/(Run-PDM-Check\.cmd|README\.txt|config\.json|src/.+)$') ('unexpected entry: ' + $n)
+                Assert-True ($n -match '^PDM-Checker/(Run-PDM-Check\.cmd|README\.md|config\.json|src/.+)$') ('unexpected entry: ' + $n)
             }
-            foreach ($must in 'PDM-Checker/Run-PDM-Check.cmd', 'PDM-Checker/README.txt', 'PDM-Checker/config.json', 'PDM-Checker/src/Start-Checks.ps1', 'PDM-Checker/src/lib/Stage4.ps1') {
+            foreach ($must in 'PDM-Checker/Run-PDM-Check.cmd', 'PDM-Checker/README.md', 'PDM-Checker/config.json', 'PDM-Checker/src/Start-Checks.ps1', 'PDM-Checker/src/lib/Stage4.ps1') {
                 Assert-True ($names -contains $must) ('missing ' + $must)
             }
             $cmd = $z.Entries | Where-Object { $_.FullName -eq 'PDM-Checker/Run-PDM-Check.cmd' }
