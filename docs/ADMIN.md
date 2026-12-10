@@ -105,17 +105,59 @@ If N5 fails or warns on a client, try the steps the report gives (one line
 confirm login then works. Until this is confirmed the report says it is
 untested.
 
-## 4. Build the user ZIP
+## 4. Build or rebuild the user ZIP
 
-```
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File build\Build-Zip.ps1
-```
+Rebuild whenever anything that goes into the ZIP changes: a value in
+`config.json` (for example a new server IP, see section 7), the checker code
+in `src/`, `README.md` or `Run-PDM-Check.cmd`. Users never edit the ZIP
+themselves; they get a new one from you.
 
-It stops if `config.json` is missing or invalid, still says `FILL IN`, or if
-`serverIp`, `serverName` or `vaultName` still equal the example. The output
-is `dist\PDM-Checker.zip` with one folder, `PDM-Checker/`, holding
-`Run-PDM-Check.cmd`, `README.md`, `config.json` and `src/`. The ZIP contains
-the server address and account name, so share it only with lab members.
+Steps, on a Windows computer with a copy of this repository:
+
+1. Get the latest code: `git pull` (skip this if you only changed
+   `config.json`).
+2. Check `config.json` in the repository root. It is not in Git, so each
+   computer you build on needs its own copy: copy `config.example.json` to
+   `config.json` and fill it in if it is missing. Every value must be filled
+   in, including `adminContact`.
+3. Open PowerShell and go to the repository folder, for example:
+   ```
+   cd C:\Users\<you>\Documents\PDM_Setup_Client_tester
+   ```
+   The commands below use relative paths and fail with "The argument ... to
+   the -File parameter does not exist" if run from another folder.
+4. Run the tests (about 3 minutes). Do not hand out a ZIP if any fail:
+   ```
+   powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests\Run-Tests.ps1
+   ```
+5. Build:
+   ```
+   powershell.exe -NoProfile -ExecutionPolicy Bypass -File build\Build-Zip.ps1
+   ```
+   It ends with `Built ...\dist\PDM-Checker.zip` and a list of the files in
+   the ZIP. The new ZIP replaces the old one in `dist\`.
+6. Test the new ZIP before handing it out: copy it to another folder,
+   choose "Extract All", and run `Run-PDM-Check.cmd` with option 2 (quick
+   check).
+7. Send the new ZIP to users and tell them to delete their old
+   `PDM-Checker` folder first, so old files are not mixed with new ones.
+   Their old reports are in the old folder's `Reports` subfolder if they
+   want to keep them.
+
+What the build checks and makes:
+
+- It stops with `BUILD STOPPED: ...` if `config.json` is missing or invalid,
+  still says `FILL IN`, or if `serverIp`, `serverName` or `vaultName` still
+  equal the example. The message names the problem; fix it and run step 5
+  again.
+- It also stops if a packaged file contains a non-ASCII character, or if an
+  unexpected file type is found under `src/`.
+- The output is `dist\PDM-Checker.zip` with one folder, `PDM-Checker/`,
+  holding `Run-PDM-Check.cmd`, `README.md`, `config.json` and `src/`. Line
+  endings are converted to Windows style (CRLF) in the ZIP.
+- `dist\` is in `.gitignore`, so the ZIP is never committed.
+- The ZIP contains the server address and account name, so share it only
+  with lab members.
 
 ## 5. Run the tests
 
@@ -142,7 +184,7 @@ On a real x64 PC and on a Parallels ARM64 VM, each with:
 
 ## 7. When the server IP address changes
 
-1. Update `serverIp` in `config.json` and rebuild the ZIP.
+1. Update `serverIp` in `config.json` and rebuild the ZIP (section 4).
 2. Tell users to fix any hosts-file line that has the old IP (N5 shows it).
 3. Users whose view still has the old IP (A2 FAIL shows the old and new
    values) need their view removed and re-created with the guided attach.
