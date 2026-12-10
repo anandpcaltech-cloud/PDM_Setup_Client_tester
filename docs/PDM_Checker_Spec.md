@@ -32,6 +32,8 @@ Repository layout (`PDM_Client_Tester_Setup/`):
 config.example.json    committed, placeholder values
 config.json            real values, never committed
 Run-PDM-Check.cmd      user double-clicks this
+Run-Tests.cmd          admin: double-click to run the tests (not in the ZIP)
+Build-Zip.cmd          admin: double-click to build the ZIP (not in the ZIP)
 README.md              user instructions, one page
 src/
   Start-Checks.ps1

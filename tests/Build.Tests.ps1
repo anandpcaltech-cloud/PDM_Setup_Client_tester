@@ -11,7 +11,7 @@ function New-BuildCopy {
     param($ConfigText)
     $root = Join-Path $env:TEMP ('pdm build (t) ' + [guid]::NewGuid().ToString('N').Substring(0, 6))
     [void][System.IO.Directory]::CreateDirectory($root)
-    foreach ($i in 'Run-PDM-Check.cmd', 'README.md', 'config.example.json') { Copy-Item -LiteralPath (Join-Path $script:RepoRoot $i) -Destination $root }
+    foreach ($i in 'Run-PDM-Check.cmd', 'Build-Zip.cmd', 'Run-Tests.cmd', 'README.md', 'config.example.json') { Copy-Item -LiteralPath (Join-Path $script:RepoRoot $i) -Destination $root }
     foreach ($d in 'src', 'build', 'docs', 'tests') { Copy-Item -LiteralPath (Join-Path $script:RepoRoot $d) -Destination $root -Recurse }
     if ($null -ne $ConfigText) { [System.IO.File]::WriteAllText((Join-Path $root 'config.json'), $ConfigText) }
     return $root
@@ -99,4 +99,52 @@ Test-Case 'extracted ZIP runs from a folder with spaces' {
     finally { Remove-Item -LiteralPath $root -Recurse -Force }
 }
 
+
+function Invoke-CmdFile {
+    param([string]$CmdPath, [string]$Arguments = '')
+    $inFile = Join-Path $env:TEMP ('pdm-in-' + [guid]::NewGuid().ToString('N') + '.txt')
+    [System.IO.File]::WriteAllText($inFile, "`r`n", [System.Text.Encoding]::ASCII)
+    try {
+        $psi = New-Object System.Diagnostics.ProcessStartInfo
+        $psi.FileName = Join-Path $env:SystemRoot 'System32\cmd.exe'
+        $psi.Arguments = '/c ""' + $CmdPath + '" ' + $Arguments + ' < "' + $inFile + '""'
+        $psi.UseShellExecute = $false
+        $psi.RedirectStandardOutput = $true
+        $psi.CreateNoWindow = $true
+        $p = [System.Diagnostics.Process]::Start($psi)
+        $out = $p.StandardOutput.ReadToEnd()
+        if (-not $p.WaitForExit(240000)) { try { $p.Kill() } catch { }; throw 'cmd did not finish' }
+        return [pscustomobject]@{ Code = $p.ExitCode; Out = $out }
+    }
+    finally { Remove-Item -LiteralPath $inFile -Force -ErrorAction SilentlyContinue }
+}
+
+Test-Case 'double-click Build-Zip.cmd builds, or stops with exit code 1, and keeps the window open' {
+    $root = New-BuildCopy $fakeGood
+    try {
+        $r = Invoke-CmdFile (Join-Path $root 'Build-Zip.cmd')
+        Assert-Equal 0 $r.Code $r.Out
+        Assert-Match 'Built ' $r.Out
+        Assert-Match 'Press any key to close' $r.Out
+        Assert-True ($r.Out -notmatch 'digitally signed') 'execution policy blocked the script'
+        Assert-True (Test-Path -LiteralPath (Join-Path $root 'dist\PDM-Checker.zip'))
+        [System.IO.File]::WriteAllText((Join-Path $root 'config.json'), $fakeGood.Replace('"admin@example.com"', '"FILL IN"'))
+        $r = Invoke-CmdFile (Join-Path $root 'Build-Zip.cmd')
+        Assert-Equal 1 $r.Code $r.Out
+        Assert-Match 'BUILD STOPPED' $r.Out
+    }
+    finally { Remove-Item -LiteralPath $root -Recurse -Force }
+}
+
+Test-Case 'Run-Tests.cmd passes its argument through (runs one small test file)' {
+    $root = New-BuildCopy $fakeGood
+    try {
+        [System.IO.File]::WriteAllText((Join-Path $root 'tests\Tiny.Tests.ps1'), ". (Join-Path `$PSScriptRoot 'TestKit.ps1')`r`nTest-Case 'tiny' { Assert-True `$true }`r`nComplete-Tests`r`n")
+        $r = Invoke-CmdFile (Join-Path $root 'Run-Tests.cmd') 'Tiny'
+        Assert-Equal 0 $r.Code $r.Out
+        Assert-Match 'Tiny.Tests.ps1: 1 passed' $r.Out
+        Assert-Match 'ALL PASSED \(1 test files\)' $r.Out
+    }
+    finally { Remove-Item -LiteralPath $root -Recurse -Force }
+}
 Complete-Tests

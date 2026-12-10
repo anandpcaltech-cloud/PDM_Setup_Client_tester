@@ -120,22 +120,16 @@ Steps, on a Windows computer with a copy of this repository:
    computer you build on needs its own copy: copy `config.example.json` to
    `config.json` and fill it in if it is missing. Every value must be filled
    in, including `adminContact`.
-3. Open PowerShell and go to the repository folder, for example:
-   ```
-   cd C:\Users\<you>\Documents\PDM_Setup_Client_tester
-   ```
-   The commands below use relative paths and fail with "The argument ... to
-   the -File parameter does not exist" if run from another folder.
-4. Run the tests (about 3 minutes). Do not hand out a ZIP if any fail:
-   ```
-   powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests\Run-Tests.ps1
-   ```
-5. Build:
-   ```
-   powershell.exe -NoProfile -ExecutionPolicy Bypass -File build\Build-Zip.ps1
-   ```
-   It ends with `Built ...\dist\PDM-Checker.zip` and a list of the files in
-   the ZIP. The new ZIP replaces the old one in `dist\`.
+3. In File Explorer, open the repository folder.
+4. Double-click `Run-Tests.cmd` (about 3 minutes). It must end with
+   `ALL PASSED`. Do not hand out a ZIP if any test fails.
+5. Double-click `Build-Zip.cmd`. It ends with
+   `Built ...\dist\PDM-Checker.zip` and a list of the files in the ZIP. The
+   new ZIP replaces the old one in `dist\`.
+
+Both `.cmd` files keep their window open until you press a key, and change
+no settings. If you prefer typing commands, see "Commands to copy and paste"
+below.
 6. Test the new ZIP before handing it out: copy it to another folder,
    choose "Extract All", and run `Run-PDM-Check.cmd` with option 2 (quick
    check).
@@ -159,13 +153,64 @@ What the build checks and makes:
 - The ZIP contains the server address and account name, so share it only
   with lab members.
 
-## 5. Run the tests
+### Why the .cmd files, and "not digitally signed"
+
+Windows blocks PowerShell scripts (`.ps1`) that are run directly, with an
+error such as "... is not digitally signed. You cannot run this script".
+Each `.cmd` file starts its script with `-ExecutionPolicy Bypass`, which
+lifts that block for that one run only and changes no setting on the
+computer. So: always double-click the `.cmd` files, never the `.ps1` files.
+
+| Double-click | Runs | Who |
+|---|---|---|
+| `Run-PDM-Check.cmd` | `src\Start-Checks.ps1`, the checker | Users (it is in the ZIP) |
+| `Run-Tests.cmd` | `tests\Run-Tests.ps1` | Admin only, not in the ZIP |
+| `Build-Zip.cmd` | `build\Build-Zip.ps1` | Admin only, not in the ZIP |
+
+One exception: if an organisation enforces a script policy through Group
+Policy (managed IT computers), that policy wins over `-ExecutionPolicy
+Bypass` and the scripts will not start. Then ask that computer's IT
+department.
+
+### Commands to copy and paste
+
+The same tasks typed into PowerShell. Paste the `cd` line first, changed to
+where your copy of the repository is; the other commands only work from
+inside that folder (otherwise: "The argument ... to the -File parameter does
+not exist").
+
+```
+cd C:\Users\<you>\Documents\PDM_Setup_Client_tester
+```
+
+Run all tests:
 
 ```
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests\Run-Tests.ps1
 ```
 
-No modules needed. Each test file runs in its own Windows PowerShell 5.1
+Run one test file only (for example `tests\Stage2.Tests.ps1`):
+
+```
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests\Run-Tests.ps1 Stage2
+```
+
+Build the ZIP:
+
+```
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File build\Build-Zip.ps1
+```
+
+Run the checker from the repository (uses the repository's `config.json`;
+reports go to `Reports\`):
+
+```
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File src\Start-Checks.ps1
+```
+
+## 5. Run the tests
+
+Double-click `Run-Tests.cmd`, or use the command in section 4. No modules needed. Each test file runs in its own Windows PowerShell 5.1
 process. Tests use fake documentation-range values, never `config.json`.
 The launcher tests copy the checker to temporary folders whose names contain
 spaces, parentheses and non-ASCII characters.

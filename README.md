@@ -60,3 +60,6 @@ at the end of the report.
   Setup, which goes straight to Windows.
 - If you stop part-way after a Check Out, open PDM and choose
   **Undo Check Out** on the test file.
+- Always start the checker by double-clicking `Run-PDM-Check.cmd`. Do not
+  open the files in the `src` folder directly: Windows blocks them with a
+  "not digitally signed" message.
