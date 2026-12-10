@@ -7,3 +7,4 @@ dist/
 *.zip
 .env
 .claude/settings.local.json
+.DS_Store

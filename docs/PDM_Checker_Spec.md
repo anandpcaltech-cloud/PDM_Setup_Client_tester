@@ -43,7 +43,7 @@ dist/                  build output, never committed
 Reports/               created at run time, never committed
 ```
 
-The user ZIP (`dist/PDM-Checker.zip`) holds one folder, `PDM-Checker/`, containing only `Run-PDM-Check.cmd`, `README.txt`, `config.json` and `src/`. The build script stops if `config.json` is missing, invalid, still has "FILL IN", or matches the example values.
+The user ZIP (`dist/PDM-Checker.zip`) holds one folder, `PDM-Checker/`, containing only `Run-PDM-Check.cmd`, `README.txt`, `config.json` and `src/`. The build script stops if `config.json` is missing, invalid, still has "FILL IN", or if `serverIp`, `serverName` or `vaultName` still equals the example value. (Other values, such as ports and versions, may legitimately match the example.)
 
 Reliability rules:
 
@@ -98,12 +98,17 @@ Reliability rules:
 | FAIL | Observed to be broken |
 | SKIP | Not run because an earlier check failed (say which) |
 | UNKNOWN | The check could not determine an answer |
+| INFO | Information only, or the check does not apply to this computer. Ignored by the verdict |
 
-Never report PASS without evidence. Overall verdict:
+Never report PASS without evidence.
+
+**Required checks:** C1, C4 to C8, N2 to N6, A1 to A3, A5, D1 to D3. C10 is required only when it finds SOLIDWORKS or cannot tell (any status other than INFO). C9, C11, C12 and N1 are not required: they can warn, and N1 can still FAIL. C2, C3, A4 and not-applicable checks are INFO.
+
+Overall verdict:
 
 - **READY**: all stages ran and every required check is PASS or CONFIRMED (warnings allowed).
-- **NOT READY**: any FAIL.
-- **INCOMPLETE**: anything required is SKIP or UNKNOWN, or Stage 3 or 4 was not done.
+- **NOT READY**: any FAIL, required or not.
+- **INCOMPLETE**: anything required is SKIP, UNKNOWN or missing, or Stage 3 or 4 was not done.
 
 Every WARN, FAIL and UNKNOWN shows: what was found, why it matters, numbered steps to fix it, who fixes it (**You** or **PDM admin**), and how to re-test. Use plain language. A user with no networking knowledge must be able to follow it.
 
@@ -120,8 +125,8 @@ Every WARN, FAIL and UNKNOWN shows: what was found, why it matters, numbered ste
 | C7 | ODBC Driver 17 | `HKLM\SOFTWARE\ODBC\ODBCINST.INI\ODBC Driver 17 for SQL Server`; read the DLL version | Missing or below 17.3 FAIL, even if Driver 18 is present |
 | C8 | WebView2 | `pv` value under `...\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}` (HKLM WOW6432Node and HKCU) | Missing FAIL |
 | C9 | Visual C++ 2015-2022, x64 and x86 | `HKLM\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes` (include WOW6432Node) | Missing WARN |
-| C10 | SOLIDWORKS year | Installed SOLIDWORKS entries in the registry | Different year FAIL (PDM Standard needs the same year). Not installed: information |
-| C11 | PDM add-in in SOLIDWORKS | Ask the user to check Tools > Add-Ins | CONFIRMED or WARN. Skip if SOLIDWORKS is not installed |
+| C10 | SOLIDWORKS year | For each `HKLM\SOFTWARE\SolidWorks\SOLIDWORKS <year>` key, the `Setup` subkey's `SolidWorks Folder` value must hold `SLDWORKS.exe` to count as installed; read its file version | Installed year equals config and `SLDWORKS.exe` major equals `pdmMajorVersion` PASS. Only other years installed FAIL (PDM Standard needs the same year). No year keys: INFO, not installed. Keys but no `SLDWORKS.exe`, or year and version disagree: UNKNOWN. Location verified on one Windows 11 ARM64 install only |
+| C11 | PDM add-in in SOLIDWORKS | Ask the user to check Tools > Add-Ins | CONFIRMED or WARN. INFO (not applicable) if SOLIDWORKS is not installed |
 | C12 | Free disk space on the view drive | Under 5 GB | WARN |
 
 PDM product type (Standard vs Professional): report it only if a reliable source is found and verified on a real client. Otherwise ask the user, or leave it out. Do not guess a registry key.
@@ -142,7 +147,7 @@ The tool tests by IP, but PDM itself reaches the database by name. So the name m
 | N1 | Route to server | `Find-NetRoute -RemoteIPAddress <ip>`, then the adapter's name and description against `vpnAdapterPattern` | Through VPN PASS. Not through VPN but N2 and N3 pass WARN. Not through VPN and they fail FAIL |
 | N2 | Archive Server TCP 3030 | `System.Net.Sockets.TcpClient` to the IP, 5 s timeout, 2 attempts | No connection FAIL |
 | N3 | SQL Server TCP 1433 | Same | No connection FAIL |
-| N4 | SQL Browser UDP 1434 | Send byte `0x04` plus the ASCII `sqlInstance` name plus a zero byte to the IP; 3 s timeout; 3 attempts. Skip the 3-byte reply header | Reply names the instance and `tcp;1433` PASS. Reply with another port FAIL. No reply FAIL |
+| N4 | SQL Browser UDP 1434 | Send byte `0x04` plus the ASCII `sqlInstance` name plus a zero byte to the IP; 3 s timeout; 3 attempts. Skip the 3-byte reply header | Reply names the instance and `tcp;1433` PASS. Reply with another port FAIL. No reply FAIL. Empty, truncated or garbled reply, a reply for another instance, or no `tcp` entry: UNKNOWN |
 | N5 | Server name resolution | `[System.Net.Dns]::GetHostAddresses(serverName)`; also read the hosts file | Includes the configured IP PASS. No answer or a different IPv4 address FAIL. Report any hosts entry for the name |
 | N6 | SQL port by name | TCP 1433 to `serverName` | FAIL if N3 passes and this does not |
 
@@ -154,7 +159,7 @@ Likely causes to show:
 - N2 and N3 both fail, VPN on: server may be asleep or off, or its IP changed. PDM admin.
 - Only one of N2 or N3 fails: that service or firewall rule on the server. PDM admin.
 - N4 fails while N3 passes: SQL Browser stopped, or the server firewall drops your address. PDM admin.
-- N5 fails: add the line `<serverIp> <serverName>` to `C:\Windows\System32\drivers\etc\hosts`, using Notepad run as administrator. If the line exists with an old IP, replace it. This workaround has not been tested on this server.
+- N5 fails: add the line `<serverIp> <serverName>` to `C:\Windows\System32\drivers\etc\hosts`, using Notepad run as administrator. If the line exists with an old IP, replace it. This workaround has not been tested on this server. It needs administrator rights on the user's own PC: say so, and say to ask whoever manages the PC if they do not have them.
 
 ## 7. Stage 3: authentication readiness
 
@@ -163,15 +168,17 @@ First explain the two logins in a few lines:
 1. **Windows account on the server** (`<serverName>\<attachAccount>`): used once, when adding the server. Password from the admin. A Windows Hello PIN does not work.
 2. **Your PDM user**: your own vault login. The admin must create it before you try.
 
-Stop here if N2 to N5 have a FAIL, because login cannot succeed.
+Stop here if N2 to N6 have a FAIL, because login cannot succeed. Stages 3 and 4 are then SKIP.
+
+Before showing any login instructions, record whether the Stage 4 test file already exists on disk (see D1).
 
 | ID | Check | Method | Result rules |
 |---|---|---|---|
-| A1 | Vault view registered | `...\PDMWorks Enterprise\Databases\<vault>` under `HKLM\SOFTWARE\SolidWorks\Applications` (also WOW6432Node), and `HKCU\Software\SolidWorks\Applications\PDMWorks Enterprise\Vaults\<vault>` | Missing: run guided attach, then re-check |
-| A2 | View points at the right server | `ServerLoc` equals the IP, `ServerPort` the archive port, `DbServer` equals `serverName\sqlInstance` (case-insensitive), `DbName` equals the vault | `ServerLoc` is a name that resolves to the IP: WARN. Any other mismatch: FAIL with the old and expected values |
+| A1 | Vault view registered | `...\PDMWorks Enterprise\Databases\<vault>` under `HKLM\SOFTWARE\SolidWorks\Applications` (also WOW6432Node) is required. `HKCU\Software\SolidWorks\Applications\PDMWorks Enterprise\Vaults\<vault>` is reported as information only | No HKLM key: FAIL; run guided attach, then re-check |
+| A2 | View points at the right server | Read from each HKLM `Databases\<vault>` key found (verified location on a real client): `ServerLoc` equals the IP, `ServerPort` the archive port, `DbServer` equals `serverName\sqlInstance` (case-insensitive), `DbName` equals the vault | `ServerLoc` is a name that resolves to the IP: WARN. Any other mismatch: FAIL with the old and expected values. A value absent: UNKNOWN |
 | A3 | Local view folder exists | `defaultViewPath`; if absent, ask the user for the folder | Missing FAIL |
 | A4 | Saved Windows credentials | `cmdkey /list`, entries for the IP or server name only | Information; a stale entry is a possible cause of attach failures |
-| A5 | Vault login | Guided; proven by D1 | See below |
+| A5 | Vault login | Guided; proven by D1 | PASS only when D1 is PASS. If the test file already existed before login, A5 is at best CONFIRMED, never PASS |
 
 ### Guided attach
 
@@ -183,6 +190,8 @@ Show numbered steps, one screen at a time:
 4. Return to the checker and press Enter to re-run A1 to A3.
 
 The guide shows `runas /netonly` fixing "Windows Archive Server could not access the registry". Use it as the default so users never hit that error.
+
+View Setup may need administrator rights on the user's PC. Say so in the instructions. The exact `runas` command must be verified on a real client.
 
 ### Guided login
 
@@ -197,7 +206,7 @@ The user performs each action. The tool watches the local file `<view>\<testFold
 
 | ID | User action | Tool verifies |
 |---|---|---|
-| D1 | Get Latest Version on the test file | File appeared (wait up to 60 s after the user presses Enter) = PASS, and A5 = PASS. If it already existed, ask: CONFIRMED or FAIL |
+| D1 | Get Latest Version on the test file | File absent before login (recorded at the start of Stage 3) and present afterwards (wait up to 60 s after the user presses Enter) = PASS, and A5 = PASS. If it already existed, ask: CONFIRMED or FAIL |
 | D2 | Check Out the test file | Read-only attribute went from set to cleared = PASS |
 | D3 | **Undo Check Out** | Read-only attribute set again = PASS |
 
@@ -206,7 +215,7 @@ The user performs each action. The tool watches the local file `<view>\<testFold
 - Always remind the user to undo the check-out, including if they quit early.
 - If someone else has the test file checked out, say so and report UNKNOWN.
 - Never create, edit, copy or delete anything inside the vault view.
-- Optional, off by default: guide a full edit and check-in, and a 50 to 100 MB transfer, as CONFIRMED items.
+- Optional, off by default, reached by its own menu item: guide a full edit and check-in, and a 50 to 100 MB transfer, as CONFIRMED items (not required).
 
 ## 9. Report
 
@@ -222,7 +231,7 @@ Before the first release:
 2. Fill in `config.json`.
 3. On a working x64 client and a working Parallels client, run the file below before and after Check Out and after Undo Check Out:
    `(Get-Item "<defaultViewPath>\_ReadinessCheck\readiness-test.txt").IsReadOnly`
-   Expected: True, False, True.
+   Expected: True, False, True. Also run `Test-Path` on that file on a client that has never fetched it, after login but before Get Latest. Expected: False. If it is True, PDM creates placeholders and D1 cannot prove anything.
 4. With the VPN connected, run `Get-NetAdapter | Format-Table Name, InterfaceDescription, Status` and confirm `vpnAdapterPattern` matches.
 5. When the server IP changes: update `config.json`, tell users to fix any hosts entry, and have them re-create views whose `ServerLoc` has the old IP.
 
@@ -239,4 +248,4 @@ Before the first release:
 - A passing run does not prove permissions on other folders.
 - The ARM64 setup is a workaround that SOLIDWORKS does not support.
 - The server uses a DHCP address that can change.
-- Items to verify on real hardware: section 10 steps 3 and 4, the hosts workaround, and the registry locations for C6 to C10.
+- Items to verify on real hardware: section 10 steps 3 and 4, the hosts workaround, the `runas` command, and the registry locations for C6 to C10 and A1 to A2 on x64. (C6 to C10 and A1 to A2 were seen on one Windows 11 ARM64 Parallels client with PDM 2025 SP3.)
