@@ -1,56 +1,40 @@
-# Handoff from the macOS session (9 December 2026)
+# Handoff (updated 9 December 2026, Windows 11 ARM64 Parallels VM)
 
 Task: `docs/Claude_Code_Prompt.md`. Spec: `docs/PDM_Checker_Spec.md`.
 
 ## State
 
-- Step 1 (plan and gaps) is done. No code has been written or tested.
-- The macOS machine had no PowerShell, so work moved to the Windows 11 VM.
-- First thing to do there: confirm Windows PowerShell 5.1, and note that this
-  VM can only test the ARM64 path. x64 stays untested until run on a real PC.
+All four steps are built and committed (not pushed). The user approved all
+11 spec fixes; they are now written into the spec.
 
-## Plan
+- Environment: Windows PowerShell 5.1.26100 (Desktop) on Windows 11 ARM64 in
+  Parallels, with PDM client 2025 SP3 and SOLIDWORKS 2025 SP3 installed and
+  a working vault view. Only the ARM64 path has been run. x64 is untested.
+- Tests: `tests\Run-Tests.ps1`, 103 tests in 7 files, all passing on this VM.
+- Real runs on this VM: Stage 1 and Stage 2 (quick check through the
+  launcher), and A1 to A4. Stage 3 login (A5), guided attach (runas) and
+  Stage 4 (D1 to D3) need a person at PDM and have NOT been run.
+- Git identity is not configured on this VM; commits pass the earlier
+  commits' name and email with `git -c`.
 
-1. Config loading and validation, result model, report writing, launcher.
-2. Stages 1 to 4, each split into collecting facts and judging facts.
-3. README.txt, docs/ADMIN.md, build/Build-Zip.ps1.
+## Found on the real client
 
-Own small test runner (no modules). Commit after each step. Do not push.
+- Gap 5 settled: `HKLM\SOFTWARE\SolidWorks\SOLIDWORKS <year>\Setup`,
+  value `SolidWorks Folder`, holds `SLDWORKS.exe`.
+- Gap 6 settled: `ServerLoc`, `ServerPort` (DWORD), `DbServer`, `DbName`,
+  `ShellRoot` are under HKLM `...\PDMWorks Enterprise\Databases\<vault>`
+  (64-bit and WOW6432Node). HKCU `Vaults\<vault>` has no server values.
+- C7: use the ODBC DLL's ProductVersion (17.10.5.1); FileVersion is 2017.x.
+- The server name is answered by LLMNR/NetBIOS, not DNS, and the first
+  lookup in a fresh process sometimes fails. N5 now tries 3 times and WARNs
+  when only a retry works (spec updated).
+- The `_ReadinessCheck` test folder does not exist in the local view yet
+  (not fetched, or not created in the vault: ADMIN.md section 1).
+- `config.json` still has `FILL IN` (adminContact), so the real build stops.
 
-## Spec gaps and proposed fixes
+## Still to do
 
-The user has not yet approved these in writing. Confirm before building.
-
-1. D1 assumes an unfetched file does not exist on disk. If PDM creates a
-   placeholder, D1 could falsely PASS. Fix: check existence before the login
-   instructions appear; add "Test-Path is False before Get Latest" to the
-   ADMIN.md calibration.
-2. A5 is undefined when the test file already exists. Fix: CONFIRMED, never PASS.
-3. The Stage 3 stop rule covers N2 to N5 but not N6. Fix: include N6.
-4. N4 only covers a good reply, a wrong port and no reply. Fix: empty,
-   truncated, garbled, wrong instance or no tcp entry give UNKNOWN.
-5. C10 gives no registry key for SOLIDWORKS. Fix: UNKNOWN until verified on a
-   real install. Until then no run can show READY.
-6. A1/A2 do not say which key holds ServerLoc, ServerPort, DbServer, DbName,
-   or whether both A1 keys must exist. Fix: require the HKLM Databases key and
-   read values there, report HKCU as information, UNKNOWN if values are absent.
-7. "Required check" is undefined. Fix: required are C1, C4-C8, N2-N6, A1-A3,
-   A5, D1-D3. C10 counts only if it finds SOLIDWORKS or cannot tell. C9, C11,
-   C12 and N1 can warn (N1 can still FAIL).
-8. "Information" is not a status, and skipping C11 without SOLIDWORKS would
-   force INCOMPLETE. Fix: add an INFO status for C2, C3, A4 and not-applicable
-   checks, ignored by the verdict.
-9. "Matches the example values" would reject real configs (ports, versions).
-   Fix: reject only if serverIp, serverName or vaultName match the example.
-10. Optional check-in and large-file tests have no on switch. Fix: a separate
-    menu item.
-11. View Setup and the hosts-file fix may need administrator rights on the
-    user's PC. Fix: say so in the instructions; verify the runas command on a
-    real client.
-
-Also: `.DS_Store` is tracked in Git. Remove it and add it to `.gitignore`.
-
-## Open question
-
-Does the VM have the PDM client or SOLIDWORKS installed? If so, reading its
-registry may settle gaps 5 and 6.
+See the final report to the user for exact steps. In short: fill in
+adminContact, do the ADMIN.md calibration (section 3) on x64 and ARM64,
+run the manual matrix (section 6), verify the runas quoting, and run a full
+check including login and Stage 4.
