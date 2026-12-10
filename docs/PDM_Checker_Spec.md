@@ -148,7 +148,7 @@ The tool tests by IP, but PDM itself reaches the database by name. So the name m
 | N2 | Archive Server TCP 3030 | `System.Net.Sockets.TcpClient` to the IP, 5 s timeout, 2 attempts | No connection FAIL |
 | N3 | SQL Server TCP 1433 | Same | No connection FAIL |
 | N4 | SQL Browser UDP 1434 | Send byte `0x04` plus the ASCII `sqlInstance` name plus a zero byte to the IP; 3 s timeout; 3 attempts. Skip the 3-byte reply header | Reply names the instance and `tcp;1433` PASS. Reply with another port FAIL. No reply FAIL. Empty, truncated or garbled reply, a reply for another instance, or no `tcp` entry: UNKNOWN |
-| N5 | Server name resolution | `[System.Net.Dns]::GetHostAddresses(serverName)`; also read the hosts file | Includes the configured IP PASS. No answer or a different IPv4 address FAIL. Report any hosts entry for the name |
+| N5 | Server name resolution | `[System.Net.Dns]::GetHostAddresses(serverName)`; also read the hosts file | Up to 3 tries. Includes the configured IP on the first try PASS; only after a failed try WARN (unreliable lookup; seen on a real client using LLMNR/NetBIOS). No answer or a different IPv4 address FAIL. Only IPv6 addresses UNKNOWN. Report any hosts entry for the name |
 | N6 | SQL port by name | TCP 1433 to `serverName` | FAIL if N3 passes and this does not |
 
 Do not use ping as evidence: the VPN blocks it.
