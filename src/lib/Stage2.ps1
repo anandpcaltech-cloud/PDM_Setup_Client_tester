@@ -284,7 +284,7 @@ function Test-PdmN5 {
 
     if ($addrs -contains $ExpectedIp) {
         return (New-PdmResult -Id 'N5' -Status 'WARN' `
-                -Evidence (('"{0}" resolved to {1} only after {2} failed tries ({3}). Name lookup on this computer is unreliable.' -f $name, ($addrs -join ', '), $failedTries.Count, (($failedTries | Select-Object -Unique) -join '; ')) + $hostsNote) `
+                -Evidence (('"{0}" resolved to {1} only after {2} failed {4} ({3}). Name lookup on this computer is unreliable.' -f $name, ($addrs -join ', '), $failedTries.Count, (($failedTries | Select-Object -Unique) -join '; '), $(if ($failedTries.Count -eq 1) { 'try' } else { 'tries' })) + $hostsNote) `
                 -Why ($why + ' An unreliable lookup can make login fail now and then.') -Fix $fix -Who 'You')
     }
     $v4 = @($addrs | Where-Object { $_ -match '^\d+\.\d+\.\d+\.\d+$' })

@@ -228,6 +228,10 @@ Test-Case 'text report lists problems first, split by who fixes them' {
     Assert-True ($youPart -notmatch 'N2 ') 'N2 in you part'
     Assert-Match 'N2' $admPart
     Assert-True ($youPart.IndexOf('[FAIL] N5') -lt $youPart.IndexOf('[WARN] N1')) 'FAIL before WARN'
+    $s2 = New-TestSession
+    [void]$s2.Results.Add((New-PdmResult -Id 'N3' -Status 'FAIL' -Evidence 'x' -Who 'PDM admin'))
+    $t2 = Format-PdmReportText $s2
+    Assert-True ($t2.IndexOf('[FAIL] N2') -lt $t2.IndexOf('[FAIL] N3')) 'same status keeps run order'
     Assert-Match '1\. Add a hosts line' $t
     Assert-Match 'Tool version' $t; Assert-Match 'Windows user : student' $t; Assert-Match 'Architecture : ARM64' $t
     Assert-Match 'send this report .* to admin@example.com' $t

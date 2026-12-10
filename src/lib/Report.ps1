@@ -66,9 +66,11 @@ function Format-PdmReportText {
     foreach ($r in $verdict.Reasons) { $out.Add(('  - {0}' -f $r)) }
     $out.Add('')
 
-    $problems = @($results | Where-Object { $_.Status -in @('FAIL', 'WARN', 'UNKNOWN') })
-    $order = @{ FAIL = 0; UNKNOWN = 1; WARN = 2 }
-    $problems = @($problems | Sort-Object { $order[$_.Status] }, { $_.Stage })
+    # FAIL first, then UNKNOWN, then WARN; within each, the order the checks ran.
+    $problems = @()
+    foreach ($status in 'FAIL', 'UNKNOWN', 'WARN') {
+        $problems += @($results | Where-Object { $_.Status -eq $status })
+    }
     $mine = @($problems | Where-Object { $_.Who -eq 'You' })
     $admin = @($problems | Where-Object { $_.Who -ne 'You' })
 

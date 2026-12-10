@@ -22,24 +22,28 @@ function New-LauncherCopy {
 # Starts the launcher through cmd.exe, types $InputLines, returns the output.
 function Invoke-Launcher {
     param([string]$Dir, [string[]]$InputLines, [int]$TimeoutSeconds = 60)
+    # Typed input comes from an ASCII file via cmd's "<". (.NET's own stdin
+    # pipe starts with a byte-order mark, which a real keyboard never sends.)
+    $inFile = Join-Path $env:TEMP ('pdm-input-' + [guid]::NewGuid().ToString('N') + '.txt')
+    [System.IO.File]::WriteAllText($inFile, (($InputLines + @('')) -join "`r`n"), [System.Text.Encoding]::ASCII)
     $psi = New-Object System.Diagnostics.ProcessStartInfo
     $psi.FileName = Join-Path $env:SystemRoot 'System32\cmd.exe'
-    $psi.Arguments = '/c "' + (Join-Path $Dir 'Run-PDM-Check.cmd') + '"'
+    $psi.Arguments = '/c ""' + (Join-Path $Dir 'Run-PDM-Check.cmd') + '" < "' + $inFile + '""'
     $psi.UseShellExecute = $false
-    $psi.RedirectStandardInput = $true
     $psi.RedirectStandardOutput = $true
     $psi.RedirectStandardError = $true
     $psi.CreateNoWindow = $true
-    $p = [System.Diagnostics.Process]::Start($psi)
-    $outTask = $p.StandardOutput.ReadToEndAsync()
-    $errTask = $p.StandardError.ReadToEndAsync()
-    foreach ($l in $InputLines) { $p.StandardInput.WriteLine($l) }
-    $p.StandardInput.Close()
-    if (-not $p.WaitForExit($TimeoutSeconds * 1000)) {
-        try { $p.Kill() } catch { }
-        throw 'Launcher did not finish in time'
+    try {
+        $p = [System.Diagnostics.Process]::Start($psi)
+        $outTask = $p.StandardOutput.ReadToEndAsync()
+        $errTask = $p.StandardError.ReadToEndAsync()
+        if (-not $p.WaitForExit($TimeoutSeconds * 1000)) {
+            try { $p.Kill() } catch { }
+            throw 'Launcher did not finish in time'
+        }
+        return [pscustomobject]@{ ExitCode = $p.ExitCode; Out = $outTask.Result + $errTask.Result }
     }
-    return [pscustomobject]@{ ExitCode = $p.ExitCode; Out = $outTask.Result + $errTask.Result }
+    finally { Remove-Item -LiteralPath $inFile -Force -ErrorAction SilentlyContinue }
 }
 
 $awkward = 'PDM Checker (copy) ' + [char]0x00E9 + [char]0x00FC + [char]0x4E2D
@@ -50,6 +54,8 @@ Test-Case 'launcher starts and quits from a path with spaces, parentheses and no
         $r = Invoke-Launcher -Dir $c.Dir -InputLines @('Q', '')
         Assert-Match 'PDM Client Readiness Checker' $r.Out
         Assert-Match 'What would you like to do' $r.Out
+        Assert-True ($r.Out -notmatch 'not one of the choices') 'Q was not accepted'
+        Assert-True ($r.Out -notmatch 'No keyboard input') 'menu did not quit on Q'
         Assert-Match 'The checker has finished' $r.Out
         Assert-True ($r.Out -notmatch 'Extract the whole folder') 'wrongly said not extracted'
         Assert-True ($r.Out -notmatch 'damaged or incomplete') 'libs failed to load'
@@ -96,6 +102,30 @@ Test-Case 'a crash still keeps the window open' {
         $r = Invoke-Launcher -Dir $c.Dir -InputLines @('')
         Assert-Match 'simulated crash' $r.Out
         Assert-Match 'The checker has finished' $r.Out
+    }
+    finally { Remove-Item -LiteralPath $c.Base -Recurse -Force }
+}
+
+Test-Case 'quick check end to end writes txt and json reports' {
+    $c = New-LauncherCopy -FolderName $awkward
+    try {
+        # 2 = quick check; 4 = "cannot check now" if the C11 question appears
+        # (otherwise it is an invalid menu choice and is asked again); Q = quit.
+        $r = Invoke-Launcher -Dir $c.Dir -InputLines @('2', '4', 'Q') -TimeoutSeconds 180
+        Assert-Match 'Stage 1: computer readiness' $r.Out
+        Assert-Match 'Stage 2: network readiness' $r.Out
+        Assert-Match 'OVERALL VERDICT: (NOT READY|INCOMPLETE)' $r.Out
+        $reports = @(Get-ChildItem -LiteralPath (Join-Path $c.Dir 'Reports') -File)
+        Assert-Equal 2 $reports.Count ($r.Out)
+        $txt = @($reports | Where-Object { $_.Extension -eq '.txt' })[0]
+        $json = [System.IO.File]::ReadAllText(@($reports | Where-Object { $_.Extension -eq '.json' })[0].FullName) | ConvertFrom-Json
+        Assert-True (@($json.checks).Count -ge 18)
+        $t = [System.IO.File]::ReadAllText($txt.FullName)
+        Assert-Match 'ALL CHECKS' $t
+        Assert-Match 'C12 ' $t
+        Assert-Match 'N6 ' $t
+        Assert-True ($t -notmatch 'A1 ') 'stage 3 ran in a quick check'
+        Assert-True ($t -notmatch '(?i)password\s*[:=]') 'report looks like it holds a password'
     }
     finally { Remove-Item -LiteralPath $c.Base -Recurse -Force }
 }
