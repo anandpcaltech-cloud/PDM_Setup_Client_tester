@@ -1,0 +1,9 @@
+# real server values
+config.json
+# the setup guide contains passwords
+*.pdf
+Reports/
+dist/
+*.zip
+.env
+.claude/settings.local.json

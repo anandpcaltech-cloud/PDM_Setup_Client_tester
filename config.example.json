@@ -1,0 +1,19 @@
+{
+  "serverIp": "192.0.2.10",
+  "serverName": "PDMSERVER",
+  "sqlInstance": "SWPDM",
+  "vaultName": "Example_Vault",
+  "archivePort": 3030,
+  "sqlPort": 1433,
+  "sqlBrowserPort": 1434,
+  "attachAccount": "attachuser",
+  "pdmMajorVersion": 33,
+  "solidworksYear": 2025,
+  "pdmInstallDir": "C:/Program Files/SOLIDWORKS Corp/SOLIDWORKS PDM",
+  "defaultViewPath": "C:/Example_Vault",
+  "testFolder": "_ReadinessCheck",
+  "testFile": "readiness-test.txt",
+  "vpnName": "Caltech VPN",
+  "vpnAdapterPattern": "AnyConnect|Cisco Secure Client",
+  "adminContact": "FILL IN"
+}
